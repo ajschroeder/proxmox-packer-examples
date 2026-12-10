@@ -5,7 +5,9 @@
   ansible.builtin.file:
     path: /etc/SUSEConnect
     state: absent
-  when: "ansible_facts['distribution'] not in ['openSUSE Leap', 'openSUSE Tumbleweed']"
+  when:
+    - "'openSUSE' not in ansible_facts['distribution']"
+    - "ansible_facts['distribution'] != 'SL-Micro'"
 
 # Tasks to clean the audit logs.
 - name: "Cleaning the audit logs."
@@ -21,6 +23,7 @@
     - /var/log/warn
     - /var/log/wtmp
     - /var/log/zypper.log
+    - /var/log/transactional-update.log
 
 # Tasks to clean the persistent udev rules.
 - name: "Cleaning persistent udev rules."

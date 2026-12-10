@@ -6,13 +6,21 @@
     enable_cloudinit: "{{ enable_cloudinit | default('false') }}"
 
 # Tasks for unregistering from SUSE Customer Center.
+- name: "Checking if /etc/SUSEConnect exists."
+  ansible.builtin.stat:
+    path: /etc/SUSEConnect
+  register: suseconnect_stat
+
 - name: "Unregistering from SUSE Customer Center."
   ansible.builtin.command:
     cmd: "{{ item }}"
   loop:
     - SUSEConnect -d
     - SUSEConnect --cleanup
-  when: "ansible_facts['distribution'] not in ['openSUSE Leap', 'openSUSE Tumbleweed']"
+  when:
+    - suseconnect_stat.stat.exists
+    - "'openSUSE' not in ansible_facts['distribution']"
+    - "ansible_facts['distribution'] != 'SL-Micro'"
 
 # Tasks for configuring SSH for public key authentication.
 - name: "Checking if /etc/ssh/sshd_config exists."
@@ -57,6 +65,11 @@
     - name: "Message: Configuring cloud-init"
       ansible.builtin.debug:
         msg: "Configuring cloud-init"
+    - name: "Ensure /etc/cloud/cloud.cfg.d directory exists."
+      ansible.builtin.file:
+        path: /etc/cloud/cloud.cfg.d
+        state: directory
+        mode: '0755'
     - ansible.builtin.copy:
         content: "datasource_list: [ NoCloud, ConfigDrive ]"
         dest: /etc/cloud/cloud.cfg.d/99_pve.cfg

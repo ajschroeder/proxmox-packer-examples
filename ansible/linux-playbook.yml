@@ -5,7 +5,11 @@
   gather_facts: true
   hosts: all
   roles:
-    - base
-    - users
-    - configure
-    - clean
+    - role: base
+      tags: [base]
+    - role: users
+      tags: [users]
+    - role: configure
+      tags: [configure]
+    - role: clean
+      tags: [clean]
