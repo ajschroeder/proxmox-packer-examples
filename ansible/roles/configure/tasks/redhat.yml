@@ -30,6 +30,19 @@
     line: 'SELINUX=disabled'
 
 # Tasks for configuring cloud-init.
+- name: "Checking if cloud-init is installed."
+  ansible.builtin.stat:
+    path: /etc/cloud/cloud.cfg.d
+  register: cloud_init_dir
+  when: enable_cloudinit == 'true'
+
+- name: "Warn if cloud-init is not installed."
+  ansible.builtin.debug:
+    msg: "cloud-init is not installed (/etc/cloud/cloud.cfg.d not found); skipping cloud-init configuration. For RHEL, configure RHSM credentials to install cloud-init during build."
+  when:
+    - enable_cloudinit == 'true'
+    - not cloud_init_dir.stat.exists
+
 - block:
     - name: "Message: Configuring cloud-init"
       ansible.builtin.debug:
@@ -47,7 +60,9 @@
         - cloud-init
         - cloud-init-local
         - cloud-final
-  when: enable_cloudinit == 'true'
+  when:
+    - enable_cloudinit == 'true'
+    - cloud_init_dir.stat.exists
 
 # Tasks for restarting the SSH daemon.
 - name: "Restarting the SSH daemon."

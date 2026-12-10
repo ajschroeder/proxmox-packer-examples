@@ -1,8 +1,24 @@
 ---
 
-- name: "Checking Red Hat Subscription Manager status."
-  ansible.builtin.shell: "subscription-manager refresh"
+- name: "Checking if system is registered with Red Hat Subscription Manager."
+  ansible.builtin.command: "subscription-manager identity"
+  register: rhsm_identity
+  changed_when: false
+  failed_when: false
   when: "ansible_facts['distribution'] == 'RedHat'"
+
+- name: "Refreshing Red Hat Subscription Manager."
+  ansible.builtin.command: "subscription-manager refresh"
+  when:
+    - "ansible_facts['distribution'] == 'RedHat'"
+    - "rhsm_identity.rc == 0"
+
+- name: "Warn if RHEL system is not registered with RHSM."
+  ansible.builtin.debug:
+    msg: "System is not registered with RHSM; skipping online DNF updates and package installation. Configure rhsm_org_id/rhsm_activation_key or rhsm_username/rhsm_password to enable RHSM during build."
+  when:
+    - "ansible_facts['distribution'] == 'RedHat'"
+    - "rhsm_identity.rc != 0"
 
 - block:
   - name: "Updating the guest operating system."
@@ -22,3 +38,4 @@
       name: cloud-init
       state: latest
     when: enable_cloudinit == 'true'
+  when: "ansible_facts['distribution'] != 'RedHat' or rhsm_identity.rc == 0"
