@@ -1,30 +1,82 @@
 ---
 
-- block:
-  - name: Updating the operating system
-    ansible.builtin.zypper:
-      name: "*"
-      state: latest
-      update_cache: true
+- name: "Check if transactional-update is installed."
+  ansible.builtin.stat:
+    path: /usr/sbin/transactional-update
+  register: transactional_update_bin
 
-  - name: Installing additional packages
-    ansible.builtin.zypper:
-      name: "{{ additional_packages[ansible_facts['os_family']] }}"
-      state: latest
+- name: "Detect if system uses a read-only transactional root filesystem."
+  ansible.builtin.set_fact:
+    is_transactional_system: >-
+      {{
+        transactional_update_bin.stat.exists and
+        (
+          (ansible_facts['mounts']
+           | selectattr('mount', 'equalto', '/')
+           | map(attribute='options')
+           | map('split', ',')
+           | flatten
+           | select('equalto', 'ro')
+           | list
+           | length) > 0
+        )
+      }}
+
+# Add repositories BEFORE any transactional-update runs so the new Btrfs
+# snapshot inherits the updated /etc/zypp/repos.d/ overlay. On transactional
+# systems, defer GPG key import to zypper inside transactional-update rather
+# than running rpm --import against the read-only root RPM database.
+- name: "Add the SUSE OSS repo."
+  become: true
+  community.general.zypper_repository:
+    name: repo-oss
+    repo: "http://download.opensuse.org/distribution/leap/$releasever/repo/oss/"
+    auto_import_keys: "{{ not is_transactional_system }}"
+  when:
+    - enable_cloudinit == 'true'
+    - "'openSUSE Leap' in ansible_facts['distribution']"
+
+- block:
+    - name: Updating the operating system
+      community.general.zypper:
+        name: "*"
+        state: latest
+        update_cache: true
+        auto_import_keys: true
+      register: zypper_update
+
+    - name: Installing additional packages
+      community.general.zypper:
+        name: "{{ additional_packages[ansible_facts['os_family']] }}"
+        state: latest
+        auto_import_keys: true
+      register: zypper_additional
 
 - name: "Configure cloud-init."
   block:
-  - name: "Add the SUSE OSS repo."
-    become: true
-    community.general.zypper_repository:
-      name: repo-oss
-      repo: "http://download.opensuse.org/distribution/leap/$releasever/repo/oss/"
-      auto_import_keys: true
-    when: "ansible_facts['distribution'] == 'openSUSE Leap'"
-
-  - name: "Installing cloud-init."
-    become: true
-    ansible.builtin.zypper:
-      name: cloud-init
-      state: latest
+    - name: "Installing cloud-init."
+      become: true
+      community.general.zypper:
+        name: cloud-init
+        state: latest
+        auto_import_keys: true
+      register: zypper_cloudinit
   when: enable_cloudinit == 'true'
+
+# On transactional systems, package changes are staged in a new Btrfs snapshot
+# and only take effect after rebooting. When running inside Packer's Ansible
+# provisioner (SSH proxy), Packer handles the reboot between provisioner stages
+# via skip_transactional_reboot=true. For standalone Ansible runs, reboot here
+# so subsequent roles (users, configure, clean) modify the active snapshot's
+# /etc overlay and can enable newly installed systemd units (e.g., cloud-init).
+- name: "Reboot into new transactional-update snapshot."
+  ansible.builtin.reboot:
+    msg: "Rebooting into new transactional-update snapshot"
+    reboot_timeout: 300
+  when:
+    - is_transactional_system | bool
+    - not (skip_transactional_reboot | default(false) | bool)
+    - >-
+      (zypper_update.changed | default(false)) or
+      (zypper_additional.changed | default(false)) or
+      (zypper_cloudinit.changed | default(false))

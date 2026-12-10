@@ -38,10 +38,11 @@ The following builds are available:
 | Debian           | 13        | &check;                   | &check;           | &check;         | &check;         |
 | Debian           | 12        | &check;                   | &check;           | &check;         | &check;         |
 | Debian           | 11        | &check;                   | &check;           | &check;         | &check;         |
-| OpenSUSE Leap       | 16.1      | &check;                   | &check;           | &check;         | &check;         |
-| OpenSUSE Leap       | 15.6      | &check;                   | &check;           | &check;         | &check;         |
-| OpenSUSE Leap       | 15.5      | &check;                   | &check;           | &check;         | &check;         |
-| OpenSUSE Tumbleweed | Rolling   | &check;                   | &check;           | &check;         | &check;         |
+| OpenSUSE Leap       | 16.1           | &check;                   | &check;           | &check;         | &check;         |
+| OpenSUSE Leap       | 16.1 Immutable | :warning:                 | &check;           | &check;         | &check;         |
+| OpenSUSE Leap       | 15.6           | &check;                   | &check;           | &check;         | &check;         |
+| OpenSUSE Leap       | 15.5           | &check;                   | &check;           | &check;         | &check;         |
+| OpenSUSE Tumbleweed | Rolling        | &check;                   | &check;           | &check;         | &check;         |
 | Oracle Linux     | 10        | &check;                   | &check;           | &check;         | &check;         |
 | Oracle Linux     | 9         | &check;                   | &check;           | &check;         | &check;         |
 | Oracle Linux     | 8         | &check;                   | &check;           | &check;         | &check;         |
@@ -58,6 +59,10 @@ The following builds are available:
 > [!CAUTION]
 > Ubuntu BIOS Support: Due to limitations in the Subiquity installer's handling of GPT/LVM on non-UEFI systems, BIOS (SeaBIOS) is unsupported for Ubuntu builds.
 > All Ubuntu templates must be configured with UEFI (OVMF) to ensure Storage API compatibility.
+
+> [!NOTE]
+> openSUSE Leap 16.1 Immutable Mode Storage API Caveats: Immutable Mode (which replaces standalone Leap Micro) requires a read-only Btrfs root filesystem with snapshots for `transactional-update`.
+> The Agama storage translator automatically adapts standard Storage API layouts (`config/linux-storage.pkrvars.hcl`) by formatting `/` as Btrfs with snapshots enabled (regardless of the `fstype` specified in `vm_storage`), omitting any separate `/boot` partition so `/boot` and `/boot/writable` stay inside the Btrfs root for atomic kernel snapshots, and adding `x-initrd.mount` to any separate `/var` mount so `/var/lib/overlay` is available in initrd for the writable `/etc` overlay. Both LVM and non-LVM recipes work without modifying `config/linux-storage.pkrvars.hcl`.
 
 ## Requirements
 
