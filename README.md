@@ -46,6 +46,7 @@ The following builds are available:
 | Oracle Linux     | 10        | &check;                   | &check;           | &check;         | &check;         |
 | Oracle Linux     | 9         | &check;                   | &check;           | &check;         | &check;         |
 | Oracle Linux     | 8         | &check;                   | &check;           | &check;         | &check;         |
+| Red Hat Enterprise Linux | 10 | &check;                   | &check;           | &check;         | &check;         |
 | Rocky Linux      | 10        | &check;                   | &check;           | &check;         | &check;         |
 | Rocky Linux      | 9         | &check;                   | &check;           | &check;         | &check;         |
 | Rocky Linux      | 8         | &check;                   | &check;           | &check;         | &check;         |
@@ -548,6 +549,29 @@ If a particular linux distribution ships with cloud-init (e.g. Ubuntu) and cloud
 By default, the Proxmox cloud-init drive is attached using the **`scsi`** bus (`vm_cloudinit_disk_type = "scsi"`), which ensures compatibility with modern UEFI (OVMF) Linux guests such as Debian 13. If a specific build requires a different bus type (`ide` or `sata`), you can override `vm_cloudinit_disk_type` in that build's `config/<build type>.pkrvars.hcl` file.
 
 # Known Issues
+
+## Red Hat Enterprise Linux (RHEL) Builds
+Red Hat Enterprise Linux ISOs require an active Red Hat subscription (including the free [Red Hat Developer Subscription for Individuals](https://developers.redhat.com/articles/faqs-no-cost-red-hat-enterprise-linux)) and cannot be downloaded from an unauthenticated public mirror.
+
+Before building a RHEL 10 template:
+
+1. Download the RHEL 10 Binary DVD ISO (for example, `rhel-10.0-x86_64-dvd.iso`) from the [Red Hat Developer Portal](https://developers.redhat.com) or [Red Hat Customer Portal](https://access.redhat.com/downloads) and upload it to your Proxmox `common_iso_storage` pool.
+2. Update `iso_file` (and optionally `iso_checksum`) in `config/linux-rhel-10.pkrvars.hcl` to match the uploaded ISO filename.
+3. Configure Red Hat Subscription Manager (RHSM) credentials in `config/linux-rhel-10.pkrvars.hcl` so the VM can register during Kickstart, pull OS updates and `cloud-init` during Ansible provisioning, and then automatically unregister via `community.general.redhat_subscription` before being converted to a template:
+
+```hcl title="config/linux-rhel-10.pkrvars.hcl"
+// Option 1 (Recommended): Organization ID + Activation Key
+rhsm_org_id         = "<your_org_id>"
+rhsm_activation_key = "<your_activation_key>"
+
+// Option 2: Red Hat account username + password
+// rhsm_username       = "<your_redhat_username>"
+// rhsm_password       = "<your_redhat_password>"
+```
+
+> **Note**
+>
+> Activation keys can be created in the [Red Hat Hybrid Cloud Console](https://console.redhat.com/insights/connector/activation-keys) and are recommended over username/password authentication. During the `configure` Ansible role, the template is cleanly unregistered from RHSM and `/var/log/rhsm` is removed so cloned VMs do not share a registration identity.
 
 ## Windows Builds
 For obvious reasons, product keys and actual ISO names are not provided for any of the Windows builds in this repository. For example, if you wanted to build a Windows 11 template VM, the Windows 11 build uses the Windows 11 Enterprise Eval ISO. By default packer will build the Windows 11 Enterprise Eval whether you choose the Pro or Enterprise build when running `build.sh`. Also, this build by default should not require any interventions by a human.
