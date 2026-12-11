@@ -1,0 +1,46 @@
+/*
+    DESCRIPTION:
+    Red Hat Enterprise Linux 10 variables used by the Packer Plugin for Proxmox (proxmox-iso).
+*/
+
+// Guest Operating System Metadata
+vm_os_language   = "en_US"
+vm_os_keyboard   = "us"
+vm_os_timezone   = "UTC"
+vm_os_family     = "linux"
+vm_os_name       = "rhel"
+vm_os_version    = "10"
+
+// Virtual Machine Guest Operating System Setting
+vm_os_type       = "l26"
+vm_cloudinit     = true
+
+// Virtual Machine Hardware Settings
+vm_cpu_count            = 1
+vm_cpu_sockets          = 1
+vm_cpu_type             = "x86-64-v3"
+vm_mem_size             = 2048
+vm_disk_type            = "virtio"
+vm_disk_format          = "raw"
+vm_disk_controller_type = "virtio-scsi-pci"
+vm_network_card_model   = "virtio"
+
+// Removable Media Settings
+// Download the RHEL 10 DVD ISO via a Red Hat Developer Subscription (https://developers.redhat.com)
+// or Red Hat Customer Portal (https://access.redhat.com) and upload it to your Proxmox ISO storage.
+iso_path     = "iso"
+iso_file     = "rhel-10.0-x86_64-dvd.iso"
+iso_checksum = ""
+
+// Boot Settings
+vm_boot      = "order=virtio0;ide2;net0"
+vm_boot_wait = "10s"
+
+// Red Hat Subscription Manager (RHSM) Settings (Optional)
+// Option 1 (Recommended): Register during Kickstart using an Organization ID and Activation Key
+// rhsm_org_id         = ""
+// rhsm_activation_key = ""
+//
+// Option 2: Register during Kickstart %post using a Red Hat account username and password
+// rhsm_username       = ""
+// rhsm_password       = ""
